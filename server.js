@@ -619,7 +619,7 @@ app.get('/api/stats', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Servidor ejecutándose en: http://localhost:${PORT}`);
   console.log(`   Puerto: ${PORT}`);
   console.log(`   Proveedor activo: ${config.apiProvider.toUpperCase()}`);
