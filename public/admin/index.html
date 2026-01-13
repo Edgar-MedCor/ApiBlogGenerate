@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Blog Generator - Admin</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        header { background: #2c3e50; color: white; padding: 20px; border-radius: 10px; margin-bottom: 30px; }
+        header h1 { display: flex; align-items: center; gap: 10px; }
+        
+        .login-form { max-width: 400px; margin: 100px auto; background: white; padding: 40px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .login-form input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; }
+        .login-form button { width: 100%; padding: 12px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        
+        .dashboard { display: none; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 20px 0; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); text-align: center; }
+        .stat-card .number { font-size: 32px; font-weight: bold; color: #3498db; }
+        .stat-card .label { color: #666; margin-top: 5px; }
+        
+        .tabs { display: flex; gap: 10px; margin: 30px 0; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .tab { padding: 10px 20px; background: #f0f0f0; border: none; border-radius: 5px 5px 0 0; cursor: pointer; }
+        .tab.active { background: #3498db; color: white; }
+        
+        .tab-content { display: none; background: white; padding: 20px; border-radius: 10px; }
+        .tab-content.active { display: block; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; }
+        tr:hover { background: #f9f9f9; }
+        
+        .status-active { color: #27ae60; font-weight: bold; }
+        .status-blocked { color: #e74c3c; font-weight: bold; }
+        
+        .btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; max-width: 500px; margin: 100px auto; padding: 30px; border-radius: 10px; }
+        
+        .loading { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.9); justify-content: center; align-items: center; }
+        .spinner { width: 50px; height: 50px; border: 5px solid #f3f3f3; border-top: 5px solid #3498db; border-radius: 50%; animation: spin 1s linear infinite; }
+        
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="container">
+        <div class="login-form">
+            <h2>Admin Login</h2>
+            <p style="color: #666; margin-bottom: 20px;">Acceso al panel de control</p>
+            
+            <div style="margin: 20px 0;">
+                <label>Usuario</label>
+                <input type="text" id="username" placeholder="admin" value="admin">
+            </div>
+            
+            <div style="margin: 20px 0;">
+                <label>Contraseña</label>
+                <input type="password" id="password" placeholder="admin123" value="admin123">
+            </div>
+            
+            <button onclick="login()">Acceder al Dashboard</button>
+            
+            <p style="margin-top: 20px; color: #666; font-size: 12px;">
+                Credenciales por defecto: admin / admin123
+            </p>
+        </div>
+    </div>
+    
+    <!-- Dashboard -->
+    <div id="dashboard" class="container" style="display: none;">
+        <header>
+            <h1>AI Blog Generator Pro - Admin Dashboard</h1>
+            <p>Control total del sistema de generación automática</p>
+        </header>
+        
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="number" id="totalClients">0</div>
+                <div class="label">Clientes Totales</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="activeClients">0</div>
+                <div class="label">Clientes Activos</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="totalBlogs">0</div>
+                <div class="label">Blogs Generados</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="todayBlogs">0</div>
+                <div class="label">Blogs Hoy</div>
+            </div>
+        </div>
+        
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('clients')"> Clientes</button>
+            <button class="tab" onclick="showTab('generate')">Generar Blog</button>
+            <button class="tab" onclick="showTab('scheduler')">Programación</button> <!-- NUEVA PESTAÑA -->
+            <button class="tab" onclick="showTab('logs')">Logs</button>
+            <button class="tab" onclick="showTab('settings')">Configuración</button>
+            <button class="btn" onclick="logout()" style="margin-left: auto;">Salir</button>
+        </div>
+        
+        <!-- Tab: Clientes -->
+        <div id="tab-clients" class="tab-content active">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2>Gestión de Clientes</h2>
+                <button class="btn btn-primary" onclick="showAddClientModal()">Agregar Cliente</button>
+            </div>
+            
+            <table id="clientsTable">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>URL</th>
+                        <th>Estado</th>
+                        <th>Blogs</th>
+                        <th>Último</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="clientsList">
+                    <!-- Se llena con JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Tab: Generar Blog -->
+        <div id="tab-generate" class="tab-content">
+            <h2>Generación Manual de Blog</h2>
+            <p>Genera un blog inmediatamente para cualquier cliente</p>
+            
+            <div style="margin: 20px 0;">
+                <label>Seleccionar Cliente</label>
+                <select id="selectClient" style="width: 100%; padding: 10px; margin: 10px 0;">
+                    <option value="">Cargando clientes...</option>
+                </select>
+            </div>
+            
+            <div style="margin: 20px 0;">
+                <label>Prompt a usar</label>
+                <div style="margin: 10px 0;">
+                    <input type="radio" id="useClientPrompt" name="promptType" checked>
+                    <label for="useClientPrompt">Usar prompt del cliente</label>
+                </div>
+                <div style="margin: 10px 0;">
+                    <input type="radio" id="useCustomPrompt" name="promptType">
+                    <label for="useCustomPrompt">Prompt personalizado</label>
+                </div>
+                <textarea id="customPrompt" placeholder="Escribe tu prompt aquí..." style="width: 100%; height: 150px; padding: 10px; margin: 10px 0; display: none;"></textarea>
+            </div>
+            
+            <button class="btn btn-success" onclick="generateBlogNow()" style="width: 100%; padding: 15px;">
+                Generar Blog Ahora
+            </button>
+            
+            <div id="generationResult" style="margin-top: 20px;"></div>
+        </div>
+        
+        <!-- Tab: Programación (NUEVA) -->
+        <div id="tab-scheduler" class="tab-content">
+            <h2>Programación Automática</h2>
+            <p>Controla la generación automática de blogs</p>
+            
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                <h3>Estado del Scheduler</h3>
+                <div id="schedulerStatus">
+                    <p>Cargando estado...</p>
+                </div>
+                
+                <button class="btn btn-primary" onclick="loadSchedulerStatus()">
+                    Actualizar Estado
+                </button>
+                
+                <button class="btn btn-success" onclick="forceGenerateAll()" style="margin-left: 10px;">
+                    Forzar Generación para Todos
+                </button>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                <h3>Clientes Programados</h3>
+                <p>Clientes que tienen generación automática configurada:</p>
+                
+                <table id="scheduledClients" style="width: 100%; margin-top: 15px;">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Frecuencia</th>
+                            <th>Hora</th>
+                            <th>Última Generación</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduledClientsList">
+                        <tr><td colspan="5">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                <h3>Prueba Rápida</h3>
+                <p>Forzar generación para un cliente específico:</p>
+                
+                <div style="margin: 15px 0;">
+                    <label>Seleccionar Cliente</label>
+                    <select id="forceClientSelect" style="width: 100%; padding: 10px; margin: 5px 0;">
+                        <option value="">Cargando clientes...</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-warning" onclick="forceGenerateSelected()">
+                    Forzar Generación
+                </button>
+                
+                <div id="forceResult" style="margin-top: 15px;"></div>
+            </div>
+        </div>
+        
+        <!-- Tab: Logs -->
+        <div id="tab-logs" class="tab-content">
+            <h2>Logs del Sistema</h2>
+            <p>Registro de todas las acciones del sistema</p>
+            
+            <table id="logsTable">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Acción</th>
+                        <th>Detalles</th>
+                    </tr>
+                </thead>
+                <tbody id="logsList">
+                    <!-- Se llena con JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Tab: Configuración -->
+        <div id="tab-settings" class="tab-content">
+            <h2>Configuración del Sistema</h2>
+            
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                <h3>API Keys</h3>
+                <p>Estas claves se usan para generar contenido con IA</p>
+                
+                <div style="margin: 10px 0;">
+                    <label>Gemini API Key</label>
+                    <input type="text" id="geminiKey" value="" style="width: 100%; padding: 10px; margin: 5px 0;">
+                </div>
+                
+                <div style="margin: 10px 0;">
+                    <label>OpenAI API Key (opcional)</label>
+                    <input type="text" id="openaiKey" value="" style="width: 100%; padding: 10px; margin: 5px 0;">
+                </div>
+                
+                <button class="btn btn-primary" onclick="saveApiKeys()">Guardar API Keys</button>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                <h3>Configuración General</h3>
+                
+                <div style="margin: 10px 0;">
+                    <label>Frecuencia por defecto para nuevos clientes</label>
+                    <select id="defaultFrequency" style="width: 100%; padding: 10px; margin: 5px 0;">
+                        <option value="daily">Diaria</option>
+                        <option value="weekly">Semanal</option>
+                        <option value="hourly_test">Cada hora (pruebas)</option>
+                        <option value="manual">Solo manual</option>
+                    </select>
+                </div>
+                
+                <div style="margin: 10px 0;">
+                    <label>Hora por defecto</label>
+                    <input type="time" id="defaultTime" value="09:00" style="width: 100%; padding: 10px; margin: 5px 0;">
+                </div>
+                
+                <button class="btn btn-primary" onclick="saveSettings()">💾 Guardar Configuración</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal: Agregar Cliente -->
+    <div id="addClientModal" class="modal">
+        <div class="modal-content">
+            <h2>Agregar Nuevo Cliente</h2>
+            
+            <div style="margin: 20px 0;">
+                <label>Nombre del Sitio</label>
+                <input type="text" id="newClientName" placeholder="Mi Blog WordPress" style="width: 100%; padding: 10px;">
+            </div>
+            
+            <div style="margin: 20px 0;">
+                <label>URL de WordPress</label>
+                <input type="url" id="newClientUrl" placeholder="http://localhost:8080" style="width: 100%; padding: 10px;">
+            </div>
+            
+            <div style="margin: 20px 0;">
+                <label>Frecuencia de generación</label>
+                <select id="newClientFrequency" style="width: 100%; padding: 10px;">
+                    <option value="daily">Diaria</option>
+                    <option value="weekly">Semanal</option>
+                    <option value="hourly_test">Cada hora (pruebas)</option>
+                    <option value="manual">Solo manual</option>
+                </select>
+            </div>
+            
+            <div style="margin: 20px 0;">
+                <label>Hora de generación</label>
+                <input type="time" id="newClientTime" value="09:00" style="width: 100%; padding: 10px;">
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 30px;">
+                <button class="btn" onclick="closeModal('addClientModal')" style="flex: 1;">Cancelar</button>
+                <button class="btn btn-primary" onclick="addNewClient()" style="flex: 1;">Agregar Cliente</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Loading -->
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <div id="loadingText" style="margin-top: 20px;">Cargando...</div>
+    </div>
+    
+    <script src="/admin/js/admin.js"></script>
+</body>
+</html>
